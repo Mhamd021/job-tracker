@@ -6,6 +6,7 @@ import { AppModule } from "../src/app.module";
 import { resetTestDatabase } from "./reset-test-database";
 import { Test } from "@nestjs/testing";
 import { CreateApplicationInput } from "../src/applications/dto/create-application.input";
+import { VALID_PASSWORD } from "./helpers/test-app";
 
 describe('auth', () => {
 
@@ -44,7 +45,7 @@ describe('auth', () => {
 
     const register = async (email: string): Promise<string> => {
         const response = await gql(REGISTER, {
-            input: { email, password: 'password-for-tests' },
+            input: { email, password: VALID_PASSWORD },
         });
         const token = response.body?.data?.register?.access_token;
         if (!token) {

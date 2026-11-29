@@ -2,6 +2,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { ApplicationsService } from '../src/applications/applications.service';
 import { assertTestDatabase } from './assert-test-database';
 import { resetTestDatabase } from './reset-test-database';
+import { VALID_PASSWORD } from './helpers/test-app';
 
 const uid = (v: unknown) => v as string;
 
@@ -31,7 +32,7 @@ describe('ApplicationsService without a user id', () => {
 
 describe.each([['undefined', undefined], ['empty string', '']])('with a %s userId', (_label, bad) => {
   it.each(calls)('%s is refused and changes nothing', async (_name, call) => {
-    const owner = await prisma.user.create({ data: { email: 'owner@example.com', password: 'x' } });
+    const owner = await prisma.user.create({ data: { email: 'owner@example.com', password: VALID_PASSWORD } });
     const row = await prisma.application.create({
       data: { userId: owner.id, companyName: 'Original', jobRole: 'Role' },
     });
@@ -44,7 +45,7 @@ describe.each([['undefined', undefined], ['empty string', '']])('with a %s userI
 
 it('control: every method works with a real user id', async () => {
   const owner = await prisma.user.create({
-    data: { email: 'control@example.com', password: 'x' },
+    data: { email: 'control@example.com', password: VALID_PASSWORD },
   });
   const row = await prisma.application.create({
     data: { userId: owner.id, companyName: 'Original', jobRole: 'Role' },

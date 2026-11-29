@@ -27,7 +27,7 @@ export const makeGql = (app: INestApplication) =>
   };
 
  export async function registerUser(
-  gql: ReturnType<typeof makeGql>, email: string, password = 'password-for-tests',
+  gql: ReturnType<typeof makeGql>, email: string, password = VALID_PASSWORD,
 ): Promise<string> {
   const res = await gql(
     `mutation ($input: AuthInput!) { register(input: $input) { access_token } }`,

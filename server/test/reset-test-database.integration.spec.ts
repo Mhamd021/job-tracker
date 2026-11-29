@@ -1,5 +1,6 @@
 import { PrismaService } from '../src/prisma/prisma.service';
 import { assertTestDatabase } from './assert-test-database';
+import { VALID_PASSWORD } from './helpers/test-app';
 import { resetTestDatabase } from './reset-test-database';
 
 describe('resetTestDatabase (real database)', () => {
@@ -23,7 +24,7 @@ describe('resetTestDatabase (real database)', () => {
         const user = await prisma.user.create({
             data: {
                 email: `${Date.now()}@example.com`,
-                password: 'password',
+                password: VALID_PASSWORD,
             }
         });
         await prisma.application.create({

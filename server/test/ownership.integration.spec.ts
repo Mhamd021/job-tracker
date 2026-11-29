@@ -8,6 +8,7 @@ import { resetTestDatabase } from './reset-test-database';
 import { CreateApplicationInput } from '../src/applications/dto/create-application.input';
 import {  Status } from '../src/applications/models/application.model';
 import { UpdateApplicationInput } from '../src/applications/dto/update-application.input';
+import { VALID_PASSWORD } from './helpers/test-app';
 
 
 describe('ownership', () => {
@@ -26,7 +27,7 @@ describe('ownership', () => {
 `;
   const register = async (email: string): Promise<string> => {
   const response = await gql(REGISTER, {
-    input: { email, password: 'password-for-tests' },
+    input: { email, password: VALID_PASSWORD },
   });
   const token = response.body?.data?.register?.access_token;
   if (!token) {
@@ -253,7 +254,7 @@ it('userId cannot be set through the input' , async() => {
   const usera = await prisma.user.findUnique({ where: { email: 'a@example.com' } });
 
   const application = await createApplication(
-    { companyName: 'userA Company', jobRole: 'userA Role' }, // add this and add to createApplicationInput a userId field, userId: userb?.id
+    { companyName: 'userA Company', jobRole: 'userA Role' },
     userAtoken
   );
 

@@ -8,6 +8,7 @@ import { Test } from "@nestjs/testing";
 import { CreateApplicationInput } from "../src/applications/dto/create-application.input";
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { VALID_PASSWORD } from "./helpers/test-app";
 
 
 describe('auth tokens', () => {
@@ -68,7 +69,7 @@ describe('auth tokens', () => {
 
     const register = async (email: string): Promise<string> => {
         const response = await gql(REGISTER, {
-            input: { email, password: 'password-for-tests' },
+            input: { email, password: VALID_PASSWORD },
         });
         const token = response.body?.data?.register?.access_token;
         if (!token) {
@@ -120,7 +121,7 @@ describe('auth tokens', () => {
 
     it('control: a token built by the test with the real secret is accepted', async () => {
         const user = await prisma.user.create({
-            data: { email: 'control@example.com', password: 'not-used' },
+            data: { email: 'control@example.com', password: VALID_PASSWORD },
         });
         const token = realSigner.sign({ sub: user.id, email: user.email });
         const id = await createApplication({ companyName: 'C', jobRole: 'R' }, token);
@@ -153,7 +154,7 @@ describe('auth tokens', () => {
 
     it('expried token', async () => {
         const victim = await prisma.user.create({
-            data: { email: 'expired@example.com', password: 'not-used' },
+            data: { email: 'expired@example.com', password: VALID_PASSWORD },
         });
         const token = realSigner.sign({
             sub: victim.id,
@@ -166,7 +167,7 @@ describe('auth tokens', () => {
 
     it('Unsigned token', async () => {
         const victim = await prisma.user.create({
-            data: { email: 'unsigned@example.com', password: 'not-used' },
+            data: { email: 'unsigned@example.com', password: VALID_PASSWORD },
         });
         const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
         const unsigned = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: victim.id, email: victim.email })}.`;
@@ -182,7 +183,7 @@ describe('auth tokens', () => {
 
     it('rejects a non-Bearer scheme', async () => {
         const user = await prisma.user.create({
-            data: { email: 'scheme@example.com', password: 'not-used' },
+            data: { email: 'scheme@example.com', password: VALID_PASSWORD },
         });
         const token = realSigner.sign({ sub: user.id, email: user.email });
         await expectRejected('Basic ' + token);
@@ -191,7 +192,7 @@ describe('auth tokens', () => {
 
     it('rejects extra parts after the token', async () => {
         const user = await prisma.user.create({
-            data: { email: 'extra@example.com', password: 'not-used' },
+            data: { email: 'extra@example.com', password: VALID_PASSWORD },
         });
         const token = realSigner.sign({ sub: user.id, email: user.email });
         await expectRejected('Bearer ' + token + ' extra');
@@ -199,7 +200,7 @@ describe('auth tokens', () => {
     });
     it('accepts the scheme in lowercase', async () => {
         const user = await prisma.user.create({
-            data: { email: 'lowercase@example.com', password: 'not-used' },
+            data: { email: 'lowercase@example.com', password:VALID_PASSWORD },
         });
         const token = realSigner.sign({ sub: user.id, email: user.email });
 
@@ -208,7 +209,7 @@ describe('auth tokens', () => {
 
     it('rejects a token signed with another HMAC algorithm', async () => {
   const user = await prisma.user.create({
-    data: { email: 'hs512@example.com', password: 'not-used' },
+    data: { email: 'hs512@example.com', password: VALID_PASSWORD },
   });
   const token = realSigner.sign({ sub: user.id, email: user.email }, { algorithm: 'HS512' });
   const header = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString('utf8'));
@@ -217,7 +218,7 @@ describe('auth tokens', () => {
 });
 
 it('a token without a sub cannot read other users data', async () => {
-  const victim = await prisma.user.create({ data: { email: 'victim2@example.com', password: 'x' } });
+  const victim = await prisma.user.create({ data: { email: 'victim2@example.com', password: VALID_PASSWORD } });
   await prisma.application.create({
     data: { userId: victim.id, companyName: 'Secret', jobRole: 'Role' },
   });

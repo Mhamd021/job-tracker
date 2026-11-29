@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetTestDatabase } from './reset-test-database';
-import { createTestApp, makeGql } from './helpers/test-app';
+import { createTestApp, makeGql, VALID_PASSWORD, VALID_PASSWORD2 } from './helpers/test-app';
 import * as bcrypt from 'bcrypt';
 
 
@@ -30,8 +30,8 @@ describe('login', () => {
   afterAll(async () => { await app.close(); });
 
   it('login with correct credintals', async () => {
-    await gql(REGISTER, { input: { email: 'login@gmail.com', password: 'password' } });
-    const res = await gql(LOGIN, { input: { email: 'login@gmail.com', password: 'password' } });
+    await gql(REGISTER, { input: { email: 'login@gmail.com', password: VALID_PASSWORD } });
+    const res = await gql(LOGIN, { input: { email: 'login@gmail.com', password: VALID_PASSWORD } });
     expect(res.body.errors).toBeUndefined();
     const token = res.body?.data?.login?.access_token;
     expect(token).toEqual(expect.any(String));
@@ -39,11 +39,11 @@ describe('login', () => {
     expect(verifier.verify(token).sub).toEqual(user.id);
   });
   it('login with wrong credintals', async () => {
-        await gql(REGISTER, { input: { email: 'login@gmail.com', password: 'password' } });
-    const wrong = await gql(LOGIN, { input: { email: 'login@gmail.com', password: 'wrongpassword' } });
+        await gql(REGISTER, { input: { email: 'login@gmail.com', password: VALID_PASSWORD } });
+    const wrong = await gql(LOGIN, { input: { email: 'login@gmail.com', password: VALID_PASSWORD2 } });
     expect(wrong.body.errors[0].message).toBe('Invalid credentials');
     expect(wrong.body.errors[0].extensions.code).toBe('UNAUTHENTICATED');
-    const unknown = await gql(LOGIN, { input: { email: 'nobody@gmail.com', password: 'password' } });
+    const unknown = await gql(LOGIN, { input: { email: 'nobody@gmail.com', password: VALID_PASSWORD } });
     expect(unknown.body.errors[0].message).toBe(wrong.body.errors[0].message);
     expect(unknown.body.errors[0].extensions.code).toBe(wrong.body.errors[0].extensions.code);
     expect(unknown.body.data).toEqual(wrong.body.data);
@@ -52,8 +52,8 @@ describe('login', () => {
 
 
   it('the token from login works against a guarded operation', async () => {
-    await gql(REGISTER, { input: { email: 'login@gmail.com', password: 'password' } });
-    const res = await gql(LOGIN, { input: { email: 'login@gmail.com', password: 'password' } });
+    await gql(REGISTER, { input: { email: 'login@gmail.com', password: VALID_PASSWORD } });
+    const res = await gql(LOGIN, { input: { email: 'login@gmail.com', password: VALID_PASSWORD } });
     const token = res.body?.data?.login?.access_token;
    const application =  await gql(APPLICATION, { input: { companyName: 'C', jobRole: 'R' } }, token);
     const userapplication = await prisma.application.findFirstOrThrow({where:{id:application.body.data.createApplication.id}});
@@ -62,11 +62,11 @@ describe('login', () => {
 
   });
   it('records login timing: wrong password vs unknown email (informational)', async () => {
-  await gql(REGISTER, { input: { email: 'timing@gmail.com', password: 'password' } });
+  await gql(REGISTER, { input: { email: 'timing@gmail.com', password: VALID_PASSWORD } });
   const time = async (email: string) => {
     const start = process.hrtime.bigint();
-    await gql(LOGIN, { input: { email, password: 'wrong-password' } });
-    return Number(process.hrtime.bigint() - start) / 1e6;   // milliseconds
+    await gql(LOGIN, { input: { email, password: VALID_PASSWORD2 } });
+    return Number(process.hrtime.bigint() - start) / 1e6;  
   };
   const runs = 10;
   const wrong: number[] = [];
@@ -83,7 +83,7 @@ describe('login', () => {
 it('login with an unknown email still runs one bcrypt comparison', async () => {
   const spy = jest.spyOn(bcrypt, 'compare');
   try {
-    await gql(LOGIN, { input: { email: 'nobody@example.com', password: 'password' } });
+    await gql(LOGIN, { input: { email: 'nobody@example.com', password: VALID_PASSWORD } });
     expect(spy).toHaveBeenCalledTimes(1);
   } finally {
     spy.mockRestore();
@@ -93,16 +93,16 @@ it.each([
   ['upper case', 'LOGIN-CASE@EXAMPLE.COM'],
   ['surrounding spaces', '  login-case@example.com  '],
 ])('login works when the email differs by %s', async (_label, typed) => {
-  await gql(REGISTER, { input: { email: 'login-case@example.com', password: 'password' } });
-  const res = await gql(LOGIN, { input: { email: typed, password: 'password' } });
+  await gql(REGISTER, { input: { email: 'login-case@example.com', password: VALID_PASSWORD } });
+  const res = await gql(LOGIN, { input: { email: typed, password: VALID_PASSWORD } });
   expect(res.body.errors).toBeUndefined();
   const user = await prisma.user.findUniqueOrThrow({ where: { email: 'login-case@example.com' } });
   expect(verifier.verify(res.body.data.login.access_token).sub).toEqual(user.id);
 });
 
 it('registered with capitals, logs in with lowercase', async () => {
-  await gql(REGISTER, { input: { email: 'CaPs@Example.com', password: 'password' } });
-  const res = await gql(LOGIN, { input: { email: 'caps@example.com', password: 'password' } });
+  await gql(REGISTER, { input: { email: 'CaPs@Example.com', password: VALID_PASSWORD } });
+  const res = await gql(LOGIN, { input: { email: 'caps@example.com', password: VALID_PASSWORD } });
   expect(res.body.errors).toBeUndefined();
   expect(res.body.data.login.access_token).toEqual(expect.any(String));
 });
