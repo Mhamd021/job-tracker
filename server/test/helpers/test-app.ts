@@ -37,3 +37,6 @@ export const makeGql = (app: INestApplication) =>
   if (!token) throw new Error(`register failed: ${JSON.stringify(res.body.errors ?? res.body)}`);
   return token;
 }
+
+export const VALID_PASSWORD = 'Test-Password-1!';
+export const VALID_PASSWORD2 = 'Test-Password-2!';

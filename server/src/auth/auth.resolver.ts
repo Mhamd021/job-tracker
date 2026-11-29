@@ -2,6 +2,8 @@ import { Resolver, Mutation, Args, Query } from '@nestjs/graphql';
 import { AuthService } from './auth.service';
 import { AuthInput } from './dto/auth.input';
 import { AuthResponse } from './dto/auth.response';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { registerSchema } from './auth.schema';
 
 @Resolver()
 export class AuthResolver {
@@ -13,7 +15,7 @@ export class AuthResolver {
   }
 
   @Mutation(() => AuthResponse)
-  register(@Args('input') input: AuthInput): Promise<AuthResponse> {
+  register(@Args('input',new ZodValidationPipe(registerSchema)) input: AuthInput): Promise<AuthResponse> {
     return this.auth.register(input.email, input.password);
   }
 
