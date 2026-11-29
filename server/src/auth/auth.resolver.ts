@@ -3,7 +3,7 @@ import { AuthService } from './auth.service';
 import { AuthInput } from './dto/auth.input';
 import { AuthResponse } from './dto/auth.response';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { registerSchema } from './auth.schema';
+import { loginSchema, registerSchema } from './auth.schema';
 
 @Resolver()
 export class AuthResolver {
@@ -20,7 +20,7 @@ export class AuthResolver {
   }
 
   @Mutation(() => AuthResponse)
-  login(@Args('input') input: AuthInput): Promise<AuthResponse> {
+  login(@Args('input',new ZodValidationPipe(loginSchema)) input: AuthInput): Promise<AuthResponse> {
     return this.auth.login(input.email, input.password);
   }
 }

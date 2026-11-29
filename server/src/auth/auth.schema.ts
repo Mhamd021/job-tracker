@@ -12,3 +12,12 @@ export const newPasswordSchema = z
   .refine((v) => /[^\p{L}\p{N}]/u.test(v), 'needs a special character');
 
 export const registerSchema = z.object({ email: emailSchema, password: newPasswordSchema }).strict();
+export const loginSchema = z
+  .object({
+    email: emailSchema,
+    password: z
+      .string()
+      .min(1, 'must not be empty')
+      .refine((v) => Buffer.byteLength(v, 'utf8') <= 128, 'must have at most 128 bytes'),
+  })
+  .strict();
