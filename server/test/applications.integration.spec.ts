@@ -122,13 +122,13 @@ describe('application', () => {
 
   });
 
-const calls: [string, (id: string, token: string) => ReturnType<typeof gql>, boolean][] = [
-  ['read',   (id, token) => gql(READ, { id }, token), false],
-  ['update', (id, token) => gql(UPDATE_APPLICATION, { input: { id, companyName: 'x' } }, token), true],
-  ['delete', (id, token) => gql(DELETE, { id }, token), true],
+const calls: [string, (id: string, token: string) => ReturnType<typeof gql>, string | undefined][] = [
+  ['read',   (id, token) => gql(READ, { id }, token),undefined],
+  ['update', (id, token) => gql(UPDATE_APPLICATION, { input: { id, companyName: 'x' } }, token), 'NOT_FOUND'],
+  ['delete', (id, token) => gql(DELETE, { id }, token), 'NOT_FOUND'],
 ];
 
-it.each(calls)('%s answers the same for a foreign id and an unknown id', async (_name, call,expectsError) => {
+it.each(calls)('%s answers the same for a foreign id and an unknown id', async (_name, call,code) => {
   const tokenA = await registerUser(gql, 'owner@gmail.com');
   const tokenB = await registerUser(gql, 'stranger@gmail.com');
   const created = await gql(APPLICATION, { input: { companyName: 'C', jobRole: 'R' } }, tokenA);
@@ -139,8 +139,13 @@ it.each(calls)('%s answers the same for a foreign id and an unknown id', async (
   const unknown = await call(unknownId, tokenB);
   
   const row = await prisma.application.findUniqueOrThrow({ where: { id: foreignId } });
-   expect(Boolean(foreign.body.errors)).toBe(expectsError);
-    expect(Boolean(unknown.body.errors)).toBe(expectsError);
+  expect(foreign.body.errors?.[0]?.extensions?.code).toBe(code);
+  expect(unknown.body.errors?.[0]?.extensions?.code).toBe(code);
+  if (code) {
+    expect(foreign.body.errors[0].message).toBe('Application not found');
+    expect(unknown.body.errors[0].message).toBe('Application not found');
+    expect(JSON.stringify(foreign.body)).not.toContain(foreignId);  
+  }
   expect(row.companyName).toBe('C');                      
   expect(foreign.body.data).toEqual(unknown.body.data);
   expect(foreign.body.errors?.[0]?.message).toEqual(unknown.body.errors?.[0]?.message);

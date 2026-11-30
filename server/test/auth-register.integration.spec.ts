@@ -55,7 +55,7 @@ describe('registration', () => {
     expect(second.body.data).toBeNull();
 
     expect(second.body.errors[0].message).toBe('Email already in use');
-    expect(second.body.errors[0]?.extensions?.code).toBe('INTERNAL_SERVER_ERROR');
+    expect(second.body.errors[0]?.extensions?.code).toBe('CONFLICT');
 
     expect(await prisma.user.count({ where: { email } })).toEqual(1);
 

@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { ApplicationsModule } from './applications/applications.module';
+import { formatError } from './common/format-error';
 
 @Module({
   imports: [
@@ -19,6 +20,8 @@ import { ApplicationsModule } from './applications/applications.module';
       autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
       sortSchema: true,
       playground: true,
+      formatError,
+      includeStacktraceInErrorResponses: false
     }),
     PrismaModule,
     AuthModule,
