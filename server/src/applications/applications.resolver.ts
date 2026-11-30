@@ -7,6 +7,8 @@ import { CreateApplicationInput } from './dto/create-application.input';
 import { UpdateApplicationInput } from './dto/update-application.input';
 import { Status } from './models/application.model';
 import { JwtGuard } from '../auth/jwt.guard';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { createApplicationSchema, updateApplicationSchema } from './applications.schema';
 
 @Resolver()
 @UseGuards(JwtGuard)
@@ -37,7 +39,7 @@ export class ApplicationsResolver {
   @Mutation(() => Application)
   createApplication(
     @Context() ctx: any,
-    @Args('input') input: CreateApplicationInput,
+    @Args('input',new ZodValidationPipe(createApplicationSchema)) input: CreateApplicationInput,
   ) {
     return this.service.create(ctx.req.user.sub, input);
   }
@@ -45,7 +47,7 @@ export class ApplicationsResolver {
   @Mutation(() => Application)
   updateApplication(
     @Context() ctx: any,
-    @Args('input') input: UpdateApplicationInput,
+    @Args('input',new ZodValidationPipe(updateApplicationSchema)) input: UpdateApplicationInput,
   ) {
     return this.service.update(ctx.req.user.sub, input);
   }

@@ -45,13 +45,13 @@ describe('application', () => {
     expect(databaseapplication.status).toBe('APPLIED');
   });
   
-  it('today: a null status fails with INTERNAL_SERVER_ERROR', async () => 
+  it(' a null status fails with bad user input', async () => 
     {
     const token = await registerUser(gql, 'null@gmail.com');
     const application = await gql(APPLICATION, { input: { companyName: 'C', jobRole: 'R', status: null } }, token);
     expect(application.body.errors).toBeDefined();
     expect(await prisma.application.count()).toBe(0);
-    expect(application.body.errors?.[0]?.extensions?.code).toBe('INTERNAL_SERVER_ERROR');
+    expect(application.body.errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT');
   });
 
   it('test the status filter', async () => {
@@ -107,7 +107,7 @@ describe('application', () => {
   expect(res.body.errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT');
 });
 
-    it('update with only an id', async () => {
+    it('update with only an id fails', async () => {
   
     const token = await registerUser(gql, 'emptyupdate@gmail.com');
     const application = await gql(APPLICATION, { input: { companyName: 'C', jobRole: 'R'} }, token);
@@ -115,7 +115,7 @@ describe('application', () => {
      const before = await prisma.application.findUniqueOrThrow({ where: { id } });
       await sleep(25);
     const res = await gql(UPDATE_APPLICATION, { input: { id } }, token);
-    expect(res.body.errors).toBeUndefined();    
+    expect(res.body.errors).toBeDefined();    
     const after = await prisma.application.findUniqueOrThrow({ where: { id } });
   expect(after.companyName).toBe(before.companyName);
   expect(after.updatedAt.getTime()).toBe(before.updatedAt.getTime());
@@ -196,7 +196,6 @@ it('an invalid status filter is refused by GraphQL before the resolver', async (
   expect(viaVariable.body.errors[0].extensions.code).toBe('BAD_USER_INPUT');
   
 });
-
 
 });
 
