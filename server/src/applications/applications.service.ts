@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateApplicationInput } from './dto/create-application.input';
 import { UpdateApplicationInput } from './dto/update-application.input';
 import { UnauthorizedException } from '@nestjs/common';
+import { orNotFound } from '../common/not-found';
 
 function requireUserId(userId: unknown): string {
   if (typeof userId !== 'string' || userId.length === 0) {
@@ -46,18 +47,18 @@ export class ApplicationsService {
         userId = requireUserId(userId);
 
     const { id, ...data } = input;
-    return this.prisma.application.update({
+    return orNotFound(this.prisma.application.update({
       where: { id, userId },
       data,
-    });
+    }));
   }
 
   async  delete(id: string, userId: string) {
         userId = requireUserId(userId);
 
-    return this.prisma.application.delete({
+   return orNotFound(this.prisma.application.delete({
       where: { id, userId },
-    });
+    }));
   }
   async stats(userId: string) {
         userId = requireUserId(userId);

@@ -1,6 +1,6 @@
 # Test notes: job tracker server
 
-Started 2026-11-10, last updated 2026-11-13. Results come from my own local
+Started 2026-11-10, last updated 2026-11-30. Results come from my own local
 runs. I write the prediction first, then run the mutation, then record what
 happened. A test only counts once I have seen it red and green.
 
@@ -36,10 +36,21 @@ npm run test:db -- <part of file name>   # one spec
 | app-disconnect.spec.ts | 1 | no connection to the test database remains after `app.close()` |
 | reset-test-database.spec.ts | 2 | with fakes: refuses on the wrong database, and truncates nothing there |
 | reset-test-database.integration.spec.ts | 1 | with the real test database: both tables are empty after the reset |
+| applications.service.integration.spec.ts | 13 | service methods reject missing user ids without changing rows and work with a real user |
+| applications.integration.spec.ts | 14 | application GraphQL behavior, ownership, updates/deletes, and uniform missing/foreign responses |
+| applications-validation.integration.spec.ts | 35 | create/update input validation and normalization |
 | ownership.integration.spec.ts | 6 | a user cannot read, list, count, update, delete or re-own another user's applications |
+| auth.integration.spec.ts | 7 | authentication and ownership behavior across application operations |
+| auth-login.integration.spec.ts | 15 | login behavior, password verification, and response contract |
+| auth-register.integration.spec.ts | 23 | registration validation, duplicate handling, and response contract |
+| auth-tokens.integration.spec.ts | 12 | JWT acceptance and rejection cases |
+| jwt.guard.spec.ts | 2 | the JWT guard's authorization behavior |
+| error-contract.integration.spec.ts | 3 | unexpected failures are generic, including non-P2025 update errors |
+| format-error.spec.ts | 11 | GraphQL error messages/codes are preserved or safely hidden |
+| not-found.spec.ts | 3 | `orNotFound` converts only P2025, preserves other errors, and returns success values |
 
-Last full run: (run `npm run test:db` and write the numbers here). Before the
-ownership suite it was 6 suites, 18 tests, all passing.
+Last full run: `npm run test:db` on 2026-11-30 — 18 suites and 162 tests
+passed. Repeated with Jest JSON output to confirm each suite count.
 
 ## Mutation record
 
@@ -62,17 +73,24 @@ ownership suite it was 6 suites, 18 tests, all passing.
 | 15 | `delete`: `userId` removed from the `where` | B's delete succeeds | the `errors` assertion failed because the delete worked | the direct database reads after B's attempt: (fill in whether added) |
 | 16 | `userId` test: first version sent a token string, then the token owner's own id (variable names swapped) | | the test could not fail either way | the smuggled id must belong to the other user |
 | 17 | `create`: `{ ...input, userId }` swapped to `{ userId, ...input }`, with a temporary `userId` field on `CreateApplicationInput` | the row belongs to B and the "equals A" assertion fails | (fill in) | the order of the spread decides who owns the row |
+| 18 | `update`: removed `orNotFound` | update row goes red | **red**: expected `NOT_FOUND`, received `INTERNAL_SERVER_ERROR` | update's foreign and unknown ids both exercise the conversion |
+| 19 | `delete`: removed `orNotFound` | delete row goes red | **red**: expected `NOT_FOUND`, received `INTERNAL_SERVER_ERROR` | delete's foreign and unknown ids both exercise the conversion |
+| 20 | `orNotFound`: converted every rejection | the other-code unit test and mocked P2002 GraphQL test go red | **both red**: helper returned `NotFoundException`; GraphQL returned `NOT_FOUND` | assert the thrown object is preserved and unexpected failures keep their generic response |
+| 21 | `orNotFound`: changed the default message | exact message assertions go red | **red**: update/delete response assertions and helper message assertion failed | assert both the public error message and helper exception message |
+| 22 | `orNotFound`: checked `P2002` instead of `P2025` | P2025 helper and missing/foreign update/delete rows go red | **red**: both mutation rows returned `INTERNAL_SERVER_ERROR`; helper assertion failed | checking the exact Prisma code is essential |
 
 Decision on `CASCADE`: keep it, so a future table that references these two is
 emptied too. The name check runs first, so it cannot reach the dev data.
 (Change this line if I decide differently.)
 
-## Behaviour today (characterization, to be changed later)
+## Verified behavior
 
-- Updating or deleting a foreign or missing id returns `data: null` and a raw
-  Prisma `P2025` message that includes my file path and a code snippet. Both
-  cases look identical from outside, which is good. The message is not.
-- Apollo returns stack traces in error responses.
+- Updating or deleting a foreign or missing id returns `NOT_FOUND` with the
+  same `Application not found` message.
+- Only Prisma `P2025` is translated to not-found. Other failures, including a
+  mocked `P2002`, remain generic `INTERNAL_SERVER_ERROR` responses.
+- Error responses do not expose stack traces or the underlying unexpected
+  failure message.
 - `status: null` on create fails inside Prisma with a misleading message
   ("Argument `user` is missing").
 - The input type refuses an unknown `userId` field, and TypeScript refuses it
@@ -146,6 +164,6 @@ Order matters
 - [ ] empty or whitespace names, too long strings, invalid URL, `status: null`
 
 ### 5. Error contract
-- [ ] a missing id and a foreign id give the same response
-- [ ] no stack trace in the response outside development
-- [ ] stable `extensions.code` values
+- [x] a missing id and a foreign id give the same response for update/delete
+- [x] no stack trace in the response
+- [x] stable `extensions.code` values for not-found and unexpected failures
