@@ -1,28 +1,18 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
-import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TEST_DATABASE_NAME } from './test-database.guard';
-import { assertTestDatabase } from './assert-test-database';
+import { createTestApp } from './helpers/test-app';
 
 describe('app boots against the test database', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
+   let app: INestApplication;
+   let prisma: PrismaService;
+ 
+   beforeAll(async () => {
+     ({ app, prisma } = await createTestApp());
+   });
 
-  beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
-    prisma = app.get(PrismaService);
-    await assertTestDatabase(prisma);
-  });
-
-  afterAll(async () => {
-    await app.close();
-  });
+   afterAll(async () => { await app.close(); });
 
   it('is connected to the job_tracker_test database', async () => {
     const row = await prisma.$queryRaw<{ current_database: string }[]>`SELECT current_database()`;

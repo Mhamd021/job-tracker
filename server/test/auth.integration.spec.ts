@@ -1,28 +1,16 @@
 import { INestApplication } from "@nestjs/common";
-import * as request from 'supertest';
 import { PrismaService } from "../src/prisma/prisma.service";
-import { assertTestDatabase } from "./assert-test-database";
-import { AppModule } from "../src/app.module";
 import { resetTestDatabase } from "./reset-test-database";
-import { Test } from "@nestjs/testing";
 import { CreateApplicationInput } from "../src/applications/dto/create-application.input";
-import { VALID_PASSWORD } from "./helpers/test-app";
+import { createTestApp, makeGql, registerUser } from "./helpers/test-app";
 
 describe('auth', () => {
 
     let app: INestApplication;
     let prisma: PrismaService;
+    let gql: ReturnType<typeof makeGql>;
 
-    const gql = (query: string, variables: object = {}, token?: string) => {
-        const req = request(app.getHttpServer()).post('/graphql');
-        if (token) req.set('Authorization', `Bearer ${token}`);
-        return req.send({ query, variables });
-    };
-    const REGISTER = `
-  mutation ($input: AuthInput!) {
-    register(input: $input) { access_token }
-  }
-`;
+    
 
     const APPLICATION = `mutation ($input: CreateApplicationInput!) {
   createApplication(input: $input) {id}
@@ -43,18 +31,6 @@ describe('auth', () => {
     const READ_STATS = `query { stats { total byStatus { status count } } }`;
 
 
-    const register = async (email: string): Promise<string> => {
-        const response = await gql(REGISTER, {
-            input: { email, password: VALID_PASSWORD },
-        });
-        const token = response.body?.data?.register?.access_token;
-        if (!token) {
-            throw new Error(
-                `register failed: ${JSON.stringify(response.body.errors ?? response.body)}`,
-            );
-        }
-        return token;
-    };
 
     const createApplication = async (input: CreateApplicationInput, token: string): Promise<string> => {
         const response = await gql(APPLICATION, {
@@ -75,13 +51,8 @@ describe('auth', () => {
     }
 
     beforeAll(async () => {
-        const moduleRef = await Test.createTestingModule({
-            imports: [AppModule],
-        }).compile();
-        app = moduleRef.createNestApplication();
-        await app.init();
-        prisma = app.get(PrismaService);
-        await assertTestDatabase(prisma);
+         ({ app, prisma } = await createTestApp());
+         gql = makeGql(app);
     });
 
     beforeEach(async () => {
@@ -110,7 +81,7 @@ describe('auth', () => {
     });
 
     it('test delete an exisiting application without token', async () => {
-        const user = await register('user@gmail.com');
+        const user = await registerUser(gql,'user@gmail.com');
         const application = await createApplication(
             { companyName: 'userA Company', jobRole: 'userA Role' },
             user
