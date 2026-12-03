@@ -5,9 +5,10 @@ import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { assertTestDatabase } from '../assert-test-database';
 
-export async function createTestApp() {
+export async function createTestApp(configure?: (app: INestApplication) => void,) {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
+    configure?.(app);
   await app.init();
   const prisma = app.get(PrismaService);
   try {
@@ -16,6 +17,8 @@ export async function createTestApp() {
     await app.close();   
     throw error;
   }
+  
+ 
   return { app, prisma };
 }
 

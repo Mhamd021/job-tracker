@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { formatError } from './common/format-error';
+import { graphqlSecurityOptions } from './graphql.options';
 
 @Module({
   imports: [
@@ -16,12 +17,13 @@ import { formatError } from './common/format-error';
       envFilePath: join(__dirname, '..', '.env'),
     }),
     GraphQLModule.forRoot<ApolloDriverConfig>({
+      
       driver: ApolloDriver,
       autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
       sortSchema: true,
-      playground: true,
       formatError,
-      includeStacktraceInErrorResponses: false
+      includeStacktraceInErrorResponses: false,
+      ...graphqlSecurityOptions(process.env.NODE_ENV)
     }),
     PrismaModule,
     AuthModule,
