@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Status } from './models/application.model';
+import { Status } from '../../generated/prisma/client';
 
 const statusValues = Object.values(Status) as [string, ...string[]];
 

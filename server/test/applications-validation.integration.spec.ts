@@ -46,6 +46,21 @@ describe('application input validation', () => {
     expect(await prisma.application.count()).toBe(0);
   });
 
+  it('rejects an invalid status enum before resolving applications', async () => {
+    const token = await registerUser(gql, 'invalid-status@example.com');
+    const res = await gql(
+      `query { applications(status: "BANANA") { id } }`,
+      {},
+      token,
+    );
+
+    expect(res.body.errors?.[0]?.extensions?.code).toBe('GRAPHQL_VALIDATION_FAILED');
+    expect(res.body.errors?.[0]?.message).toBe(
+      'Enum "Status" cannot represent non-enum value: "BANANA".',
+    );
+    expect(res.body.data).toBeUndefined();
+  });
+
   it('create trims the names before storing them', async () => {
     const token = await registerUser(gql, 'trim@example.com');
     const res = await gql(CREATE, { input: { companyName: '  Acme  ', jobRole: '  Dev  ' } }, token);

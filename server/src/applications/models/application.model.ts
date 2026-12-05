@@ -1,12 +1,7 @@
 import { ObjectType, Field, ID, registerEnumType } from '@nestjs/graphql';
+import { Status } from '../../../generated/prisma/client';
 
-export enum Status {
-  TO_APPLY = 'TO_APPLY',
-  APPLIED = 'APPLIED',
-  INTERVIEW = 'INTERVIEW',
-  OFFER = 'OFFER',
-  REJECTED = 'REJECTED',
-}
+
 
 registerEnumType(Status, { name: 'Status' });
 

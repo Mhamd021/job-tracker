@@ -5,10 +5,10 @@ import { Application } from './models/application.model';
 import { ApplicationStats } from './models/stats.model';
 import { CreateApplicationInput } from './dto/create-application.input';
 import { UpdateApplicationInput } from './dto/update-application.input';
-import { Status } from './models/application.model';
 import { JwtGuard } from '../auth/jwt.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { createApplicationSchema, updateApplicationSchema } from './applications.schema';
+import { Status } from '../../generated/prisma/client';
 
 @Resolver()
 @UseGuards(JwtGuard)

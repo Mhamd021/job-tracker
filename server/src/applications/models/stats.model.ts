@@ -1,5 +1,5 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
-import { Status } from './application.model';
+import { Status } from '../../../generated/prisma/client';
 
 @ObjectType()
 export class StatusCount {

@@ -1,5 +1,5 @@
 import { InputType, Field } from '@nestjs/graphql';
-import { Status } from '../models/application.model';
+import { Status } from '../../../generated/prisma/client';
 
 @InputType()
 export class CreateApplicationInput {

@@ -4,6 +4,7 @@ import { CreateApplicationInput } from './dto/create-application.input';
 import { UpdateApplicationInput } from './dto/update-application.input';
 import { UnauthorizedException } from '@nestjs/common';
 import { orNotFound } from '../common/not-found';
+import { Status } from '../../generated/prisma/enums';
 
 function requireUserId(userId: unknown): string {
   if (typeof userId !== 'string' || userId.length === 0) {
@@ -21,7 +22,7 @@ export class ApplicationsService {
     return this.prisma.application.findMany({
       where: {
         userId,
-        ...(status && { status: status as any }),
+        ...(status && { status: status as Status }),
       },
       orderBy: { updatedAt: 'desc' },
     });

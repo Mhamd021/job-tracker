@@ -6,9 +6,9 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { assertTestDatabase } from './assert-test-database';
 import { resetTestDatabase } from './reset-test-database';
 import { CreateApplicationInput } from '../src/applications/dto/create-application.input';
-import {  Status } from '../src/applications/models/application.model';
 import { UpdateApplicationInput } from '../src/applications/dto/update-application.input';
 import { VALID_PASSWORD } from './helpers/test-app';
+import { Status } from '../generated/prisma/client';
 
 
 describe('ownership', () => {
