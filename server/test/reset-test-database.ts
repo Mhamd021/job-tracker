@@ -3,7 +3,7 @@ import { assertTestDatabase } from "./assert-test-database";
 
 export async function resetTestDatabase(prisma: PrismaService): Promise<void> {
    await assertTestDatabase(prisma);
-    await prisma.$executeRawUnsafe(`TRUNCATE TABLE "Application", "User" CASCADE;`);
+    await prisma.$executeRawUnsafe(`TRUNCATE TABLE "Application", "User","StatusHistory" CASCADE;`);
 
      
 }

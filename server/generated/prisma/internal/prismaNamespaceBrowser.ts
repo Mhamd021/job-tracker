@@ -52,7 +52,8 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
-  Application: 'Application'
+  Application: 'Application',
+  StatusHistory: 'StatusHistory'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -94,6 +95,17 @@ export const ApplicationScalarFieldEnum = {
 } as const
 
 export type ApplicationScalarFieldEnum = (typeof ApplicationScalarFieldEnum)[keyof typeof ApplicationScalarFieldEnum]
+
+
+export const StatusHistoryScalarFieldEnum = {
+  id: 'id',
+  applicationId: 'applicationId',
+  toStatus: 'toStatus',
+  fromStatus: 'fromStatus',
+  changedAt: 'changedAt'
+} as const
+
+export type StatusHistoryScalarFieldEnum = (typeof StatusHistoryScalarFieldEnum)[keyof typeof StatusHistoryScalarFieldEnum]
 
 
 export const SortOrder = {

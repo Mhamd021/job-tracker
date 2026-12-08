@@ -16,18 +16,31 @@ model User {
 }
 
 model Application {
-  id          String   @id @default(uuid())
+  id          String          @id @default(uuid())
   companyName String
   companyUrl  String?
   jobRole     String
-  status      Status   @default(APPLIED)
+  status      Status          @default(APPLIED)
   notes       String?
-  appliedAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  appliedAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
   userId      String
-  user        User     @relation(fields: [userId], references: [id])
+  user        User            @relation(fields: [userId], references: [id])
+  history     StatusHistory[]
+
   @@index([userId, status, updatedAt])
   @@index([userId, updatedAt])
+}
+
+model StatusHistory {
+  id            Int         @id @default(autoincrement())
+  applicationId String
+  toStatus      Status
+  fromStatus    Status?
+  changedAt     DateTime    @default(now())
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, changedAt, id])
 }
 
 enum Status {

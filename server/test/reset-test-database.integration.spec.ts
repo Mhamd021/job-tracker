@@ -18,6 +18,7 @@ describe('resetTestDatabase (real database)', () => {
   beforeEach(async () => {
         await prisma.application.deleteMany();
     await prisma.user.deleteMany();
+    await prisma.statusHistory.deleteMany();
   });
   it('removes all users and applications', async () => {
 
@@ -27,18 +28,23 @@ describe('resetTestDatabase (real database)', () => {
                 password: VALID_PASSWORD,
             }
         });
-        await prisma.application.create({
+      const application =  await prisma.application.create({
             data: {
                 companyName: 'Test Company',
                 jobRole: 'Test Role',
                 userId: user.id
             }
         });
+        await prisma.statusHistory.create({
+  data: { applicationId: application.id, toStatus: 'APPLIED' },
+});
     expect(await prisma.user.count()).toBe(1);
     expect(await prisma.application.count()).toBe(1);
+    expect(await prisma.statusHistory.count()).toBe(1);
 
     await resetTestDatabase(prisma);
     expect(await prisma.user.count()).toBe(0);
     expect(await prisma.application.count()).toBe(0);
+    expect(await prisma.statusHistory.count()).toBe(0);
   });
 });

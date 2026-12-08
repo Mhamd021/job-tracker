@@ -167,6 +167,100 @@ describe('application input validation', () => {
     expect([after.companyName, after.status, after.jobRole, after.notes]).toEqual(['New', 'INTERVIEW', 'Role', 'Keep me']);
   });
 
+  it('a status change records one event and updates updatedAt', async () => {
+    const { token, row } = await seedRow();
+    const oldUpdatedAt = new Date('2000-01-01T00:00:00.000Z');
+    await prisma.application.update({
+      where: { id: row.id },
+      data: { updatedAt: oldUpdatedAt },
+    });
+
+    const res = await gql(UPDATE, { input: { id: row.id, status: 'INTERVIEW' } }, token);
+
+    expect(res.body.errors).toBeUndefined();
+    const after = await prisma.application.findUniqueOrThrow({ where: { id: row.id } });
+    const history = await prisma.statusHistory.findMany({ where: { applicationId: row.id } });
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({ fromStatus: 'APPLIED', toStatus: 'INTERVIEW' });
+    expect(after.updatedAt.getTime()).toBeGreaterThan(oldUpdatedAt.getTime());
+  });
+
+  it('a notes-only edit does not record a status event', async () => {
+    const { token, row } = await seedRow();
+
+    const res = await gql(UPDATE, { input: { id: row.id, notes: 'Updated notes' } }, token);
+
+    expect(res.body.errors).toBeUndefined();
+    expect(await prisma.statusHistory.count({ where: { applicationId: row.id } })).toBe(0);
+  });
+
+  it('an update to the current status does not record a status event', async () => {
+    const { token, row } = await seedRow();
+
+    const res = await gql(UPDATE, {
+      input: { id: row.id, status: 'APPLIED', notes: 'Still applied' },
+    }, token);
+
+    expect(res.body.errors).toBeUndefined();
+    expect(await prisma.statusHistory.count({ where: { applicationId: row.id } })).toBe(0);
+  });
+
+  it('another user cannot change status or create a history event', async () => {
+    const { row } = await seedRow();
+    const stranger = await registerUser(gql, 'status-stranger@example.com');
+
+    const res = await gql(UPDATE, { input: { id: row.id, status: 'INTERVIEW' } }, stranger);
+
+    expect(res.body.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+    expect(await prisma.statusHistory.count({ where: { applicationId: row.id } })).toBe(0);
+    const unchanged = await prisma.application.findUniqueOrThrow({ where: { id: row.id } });
+    expect(unchanged.status).toBe('APPLIED');
+  });
+
+  it('two concurrent status changes: one wins and the other gets a conflict', async () => {
+    const { token, row } = await seedRow();
+
+    let arrived = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const originalFindFirst = prisma.application.findFirst.bind(prisma.application);
+    const findFirstSpy = jest.spyOn(prisma.application, 'findFirst');
+    findFirstSpy.mockImplementation((...args) =>
+      originalFindFirst(...args).then(async (result) => {
+        arrived += 1;
+        if (arrived === 2) release();
+        await gate;
+        return result;
+      }) as ReturnType<typeof originalFindFirst>,
+    );
+
+    let responses: Awaited<ReturnType<typeof gql>>[];
+    try {
+      responses = await Promise.all([
+        gql(UPDATE, { input: { id: row.id, status: 'INTERVIEW' } }, token),
+        gql(UPDATE, { input: { id: row.id, status: 'OFFER' } }, token),
+      ]);
+    } finally {
+      findFirstSpy.mockRestore();
+    }
+
+    expect(arrived).toBe(2);
+    const successes = responses.filter((response) => response.body.errors === undefined);
+    const failures = responses.filter((response) => response.body.errors !== undefined);
+    expect(successes).toHaveLength(1);
+    expect(failures).toHaveLength(1);
+    expect(failures[0].body.errors[0].extensions.code).toBe('CONFLICT');
+
+    const history = await prisma.statusHistory.findMany({ where: { applicationId: row.id } });
+    expect(history).toHaveLength(1);
+    expect(history[0].fromStatus).toBe('APPLIED');
+    expect(['INTERVIEW', 'OFFER']).toContain(history[0].toStatus);
+    const application = await prisma.application.findUniqueOrThrow({ where: { id: row.id } });
+    expect(application.status).toBe(history[0].toStatus);
+  });
+
   it('an update for another user\'s valid id answers like an unknown id (validation does not leak)', async () => {
     const { row } = await seedRow();
     const stranger = await registerUser(gql, 'stranger@example.com');

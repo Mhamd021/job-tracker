@@ -385,7 +385,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   User: 'User',
-  Application: 'Application'
+  Application: 'Application',
+  StatusHistory: 'StatusHistory'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -401,7 +402,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "application"
+    modelProps: "user" | "application" | "statusHistory"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -553,6 +554,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    StatusHistory: {
+      payload: Prisma.$StatusHistoryPayload<ExtArgs>
+      fields: Prisma.StatusHistoryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StatusHistoryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StatusHistoryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload>
+        }
+        findFirst: {
+          args: Prisma.StatusHistoryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StatusHistoryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload>
+        }
+        findMany: {
+          args: Prisma.StatusHistoryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload>[]
+        }
+        create: {
+          args: Prisma.StatusHistoryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload>
+        }
+        createMany: {
+          args: Prisma.StatusHistoryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StatusHistoryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload>[]
+        }
+        delete: {
+          args: Prisma.StatusHistoryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload>
+        }
+        update: {
+          args: Prisma.StatusHistoryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload>
+        }
+        deleteMany: {
+          args: Prisma.StatusHistoryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StatusHistoryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StatusHistoryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload>[]
+        }
+        upsert: {
+          args: Prisma.StatusHistoryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StatusHistoryPayload>
+        }
+        aggregate: {
+          args: Prisma.StatusHistoryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStatusHistory>
+        }
+        groupBy: {
+          args: Prisma.StatusHistoryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StatusHistoryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StatusHistoryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StatusHistoryCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -615,6 +690,17 @@ export const ApplicationScalarFieldEnum = {
 } as const
 
 export type ApplicationScalarFieldEnum = (typeof ApplicationScalarFieldEnum)[keyof typeof ApplicationScalarFieldEnum]
+
+
+export const StatusHistoryScalarFieldEnum = {
+  id: 'id',
+  applicationId: 'applicationId',
+  toStatus: 'toStatus',
+  fromStatus: 'fromStatus',
+  changedAt: 'changedAt'
+} as const
+
+export type StatusHistoryScalarFieldEnum = (typeof StatusHistoryScalarFieldEnum)[keyof typeof StatusHistoryScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -700,6 +786,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Float'
+ */
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
+    
+
+
+/**
+ * Reference to a field of type 'Float[]'
+ */
+export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
     
 
 /**
@@ -814,6 +914,7 @@ export type PrismaClientOptions = ({
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   application?: Prisma.ApplicationOmit
+  statusHistory?: Prisma.StatusHistoryOmit
 }
 
 /* Types for Logging */

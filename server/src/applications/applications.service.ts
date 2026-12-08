@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateApplicationInput } from './dto/create-application.input';
 import { UpdateApplicationInput } from './dto/update-application.input';
@@ -48,10 +48,35 @@ export class ApplicationsService {
         userId = requireUserId(userId);
 
     const { id, ...data } = input;
-    return orNotFound(this.prisma.application.update({
-      where: { id, userId },
+     if (data.status == null) {
+    return orNotFound(this.prisma.application.update({ where: { id, userId }, data }));
+  }
+  const current = await this.prisma.application.findFirst({
+    where: { id, userId },
+    select: { status: true },
+  });
+  if (!current) {
+     throw new NotFoundException('Application not found');
+  }
+  if (data.status === current.status) {
+    const { status, ...rest } = data;
+    return orNotFound(this.prisma.application.update({ where: { id, userId }, data: rest }));
+  }
+   const newStatus = data.status;
+  return this.prisma.$transaction(async (tx) => {
+    const { count } = await tx.application.updateMany({
+      where: { id, userId, status: current.status },
       data,
-    }));
+    });
+    if (count === 0) {
+      throw new ConflictException('Application was changed by another request');
+    }
+    await tx.statusHistory.create({
+      data: { applicationId: id, fromStatus: current.status, toStatus: newStatus },
+    });
+    return tx.application.findFirstOrThrow({ where: { id, userId } });
+  });
+
   }
 
   async  delete(id: string, userId: string) {

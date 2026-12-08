@@ -10,4 +10,5 @@
  */
 export type * from './models/User'
 export type * from './models/Application'
+export type * from './models/StatusHistory'
 export type * from './commonInputTypes'

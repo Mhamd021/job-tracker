@@ -25,7 +25,7 @@ describe('resetTestDatabaseFalseDatabase', () => {
   it('truncates the test database when connected to the correct database', async () => {
     const { prisma, executeRawUnsafe } = fakePrisma([{ db: 'job_tracker_test' }]);
     await expect(resetTestDatabase(prisma)).resolves.toBeUndefined();
-    expect(executeRawUnsafe).toHaveBeenCalledWith('TRUNCATE TABLE "Application", "User" CASCADE;');
+    expect(executeRawUnsafe).toHaveBeenCalledWith('TRUNCATE TABLE "Application", "User","StatusHistory" CASCADE;');
     expect(executeRawUnsafe).toHaveBeenCalledTimes(1);
   });
 });
