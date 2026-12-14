@@ -1,4 +1,4 @@
-import { requirementSchema, suggestionSchema } from "../src/analysis/analysis.schema";
+import { analysisOutputSchema, requirementSchema, suggestionSchema } from "../src/analysis/analysis.schema";
 
 const valid =
 {
@@ -153,10 +153,7 @@ describe('requirementSchema', () => {
 
 
 
-  /*
-  Write the schema and tests: a valid one for each kind,
-   wrong-pairing cases for the refinement (a rephrase with no quote, an add_if_true with a quote), an unknown kind, an extra field, and the length limits.
-  */
+
 
 });
 
@@ -166,7 +163,7 @@ const validSuggestion =
   kind: 'rephrase',
   change: 'change in skills',
   reason: 'does not show your exp in x',
-  requirement: 'text',
+  requirement: 'NestJS',
   cvQuote: 'cvQuote',
 };
 describe('suggestionSchema', () => {
@@ -295,4 +292,164 @@ describe('suggestionSchema', () => {
     });
     expect(result.success).toBe(false);
   });
+});
+
+const validAnalysisOutput =
+{
+  requirements: [
+    valid
+  ],
+  suggestions: [
+    validSuggestion
+  ]
+};
+
+describe('analysisOutputSchema', () => {
+
+  it('accepts a valid analysis output', () => {
+    const result = analysisOutputSchema.safeParse(validAnalysisOutput);
+    expect(result.success).toBe(true);
+
+  }
+  );
+  it('accepts a valid analysis with missing requirements', () => {
+    const result = analysisOutputSchema.safeParse({ ...validAnalysisOutput, requirements: [{ ...valid, status: 'missing', cvQuote: null }], suggestions: [{ ...validSuggestion, kind: 'add_if_true', cvQuote: null }] });
+    expect(result.success).toBe(true);
+  }
+  );
+
+  it('Unknown requirement: the suggestion names something not in the list', () => {
+    const result = analysisOutputSchema.safeParse({ ...validAnalysisOutput, suggestions: [{ ...validSuggestion, requirement: 'unknown' }] });
+    expect(result.error?.issues[0]).toMatchObject({
+      code: 'custom',
+      message: 'no matching requirement',
+      path: ['suggestions', 0, 'requirement']
+    }
+    );
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toHaveLength(1);
+
+  }
+  );
+
+
+  it('should reject add_if_true on a present requirement', () => {
+    const result = analysisOutputSchema.safeParse({ ...validAnalysisOutput, suggestions: [{ ...validSuggestion, kind: 'add_if_true' ,cvQuote: null }] });
+    expect(result.error?.issues[0]).toMatchObject({
+      
+      code: 'custom',
+      message: 'suggestion kind does not match requirement status',
+      path: [ 'suggestions', 0, 'kind' ]
+    
+     }
+     );
+    expect(result.success).toBe(false);
+  }
+  );
+  it('should reject rephrase on a missing requirement', () => {
+    const result = analysisOutputSchema.safeParse({ ...validAnalysisOutput, requirements: [{ ...valid, status: 'missing', cvQuote: null }] });
+    expect(result.error?.issues[0]).toMatchObject({
+      
+      code: 'custom',
+      message: 'suggestion kind does not match requirement status',
+      path: [ 'suggestions', 0, 'kind' ]
+    
+     }
+     );
+    expect(result.success).toBe(false);
+  }
+ 
+  );
+  it('matches a suggestion to a requirement ignoring case', () => {
+    const result = analysisOutputSchema.safeParse({ ...validAnalysisOutput, requirements: [{ ...valid,text:'nestjs' }],suggestions: [{ ...validSuggestion,requirement:'NESTJS' }] });
+    expect(result.success).toBe(true);
+    const result2 = analysisOutputSchema.safeParse({ ...validAnalysisOutput, requirements: [{ ...valid,text:'nestjs' }],suggestions: [{ ...validSuggestion,requirement:'Nestjs' }] });
+    expect(result2.success).toBe(true);
+  }
+  );
+
+  it('rejects duplicate requirement texts, ignoring case', () => {
+  const result = analysisOutputSchema.safeParse({
+    ...validAnalysisOutput,
+    requirements: [valid, { ...valid, text: 'nestjs' }],
+  });
+  expect(result.success).toBe(false);
+  expect(result.error?.issues).toHaveLength(1);
+  expect(result.error?.issues[0]).toMatchObject({
+    code: 'custom',
+    message: 'duplicate requirement text',
+    path: ['requirements', 1, 'text'],
+  });
+});
+
+
+it('should ignore case and padding', () => {
+    const result = analysisOutputSchema.safeParse({ ...validAnalysisOutput,suggestions: [{ ...validSuggestion,requirement:'  nestjs ' }] });
+    expect(result.success).toBe(true);
+  }
+  );
+  it('should reject 31 requirements',()=>
+    {
+      const result = analysisOutputSchema.safeParse({requirements: new Array(31).fill(valid),suggestions: [validSuggestion]});
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]).toMatchObject({
+        code: 'too_big',
+        path: ['requirements']
+      });
+      expect(result.error?.issues).toHaveLength(1);
+      
+    });
+
+    it('should accept 30 requirements',()=>
+    {
+      const result = analysisOutputSchema.safeParse({requirements: Array.from({ length: 30 }, (_, index) => ({ ...valid, text: `requirement ${index}` })),suggestions: [{...validSuggestion,requirement:'requirement 0'}]});
+      console.log(result.error?.issues);
+      expect(result.success).toBe(true);
+    });
+
+  it('should reject 31 suggestions',()=>
+    {
+      const result = analysisOutputSchema.safeParse({suggestions: new Array(31).fill(validSuggestion),requirements: [valid]});
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]).toMatchObject({
+        code: 'too_big',
+        path: ['suggestions']
+      });
+      expect(result.error?.issues).toHaveLength(1);
+    });
+    it('should accept 30 suggestions',()=>
+    {
+      const result = analysisOutputSchema.safeParse({suggestions: new Array(30).fill(validSuggestion),requirements: [valid]});
+      expect(result.success).toBe(true);
+    });
+     it('should reject 0 requirements',()=>
+    {
+      const result = analysisOutputSchema.safeParse({suggestions: [validSuggestion],requirements: []});
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]).toMatchObject({
+        code: 'too_small',
+        path: [ 'requirements' ]
+      });
+      
+    });
+      
+   
+    it('should reject extra top level field',()=>
+      {
+        const result = analysisOutputSchema.safeParse({ ...validAnalysisOutput, extra: 'extra' });
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]).toMatchObject({
+          code: 'unrecognized_keys',
+          keys: ['extra'],
+        });
+      });
+      it('prediction test',()=>
+        {
+          const result = analysisOutputSchema.safeParse({
+            requirements: [{...valid,importance:'invalid'}],
+            suggestions: [{...validSuggestion,requirement:'unknown'}]
+          });
+          expect(result.success).toBe(false);
+          expect(result.error?.issues).toHaveLength(1);
+        });
 });
