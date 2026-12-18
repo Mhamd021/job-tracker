@@ -77,3 +77,4 @@ export const suggestionSchema = z
       }
     });
   });
+  export type AnalysisOutput = z.infer<typeof analysisOutputSchema>;

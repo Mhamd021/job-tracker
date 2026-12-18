@@ -65,7 +65,7 @@ describe('quote check tests', () => {
     expect(quoteAppearsIn('java', 'javascript and java')).toBe(true);
   });
 
-  it('test before partial matches', () => {
+  it('rejects a match that starts inside a longer word', () => {
     expect(quoteAppearsIn('script', 'JavaScript developer')).toBe(false);
   });
  
