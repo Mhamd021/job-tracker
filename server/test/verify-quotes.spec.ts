@@ -1,19 +1,8 @@
-import { AnalysisOutput } from "../src/analysis/analysis.schema";
 import { findUnverifiedQuotes } from "../src/analysis/verify-quotes";
+import { sources, validOutput } from "./helpers/analysis-fixtures";
 
 
-const sources = {
-  jobText: 'We need NestJS and Redis experience',
-  cvText: 'Built APIs with NestJS',
-};
-const validOutput: AnalysisOutput = {
-    requirements: [
-        { text: 'NestJS', importance: 'must', jobQuote: 'NestJS', status: 'present', cvQuote: 'Built APIs with NestJS' },
-    ],
-    suggestions: [
-        { section: 'skills', kind: 'rephrase', change: 'Mention NestJS first', reason: 'The job asks for it', requirement: 'NestJS', cvQuote: 'Built APIs with NestJS' },
-    ],
-};
+
 
 describe('verify quotes tests', () => {
     it('everything real=> empty list', () => {
