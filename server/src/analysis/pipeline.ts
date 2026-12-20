@@ -1,6 +1,7 @@
 import { analysisOutputSchema } from './analysis.schema';
 import { JobAnalyzer, AnalysisResult } from './analyzer';
 import { computeScore } from './score';
+import { findUnverifiedQuotes } from './verify-quotes';
 
 
 export async function runAnalysis(
@@ -22,7 +23,10 @@ export async function runAnalysis(
   }
   const parsed = analysisOutputSchema.safeParse(json);
   if (!parsed.success) return { ok: false, reason: 'invalid_shape' };
-// TODO gate 4: verify quotes before this point
+
+  const problems = findUnverifiedQuotes(parsed.data, input);
+  if (problems.length > 0) return { ok: false, reason: 'unverified_quotes' };
+
   return {
     ok: true,
     value: {
