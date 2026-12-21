@@ -69,6 +69,12 @@ describe('analyzer', () => {
       expect(analyzer.calls).toHaveLength(1);
 
    });
+   it('rejects an answer with an extra field a hidden instruction could add', async () => {
+  const hijacked = { ...validOutput, score: 100 };
+  const analyzer = new FakeAnalyzer([JSON.stringify(hijacked)]);
+  const result = await runAnalysis(analyzer, { ...sources });
+  expect(result).toEqual({ ok: false, reason: 'invalid_shape' });
+});
 
 });
 
